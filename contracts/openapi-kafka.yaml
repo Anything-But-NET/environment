@@ -3,7 +3,8 @@ info:
   title: Kafka Event Payload Contracts
   description: >
     Event payload specifications for Kafka topics used across services
-    (rag.documents.ingestion.v1, rag.sync.status.v1, rag.users.acl.v1).
+    (rag.documents.ingestion.v1, rag.sync.status.v1, rag.users.acl.v1,
+    copilot.escalations.status.v1).
     Shared types and enums are imported from shared.yaml.
   version: 1.0.0
 
@@ -161,3 +162,49 @@ components:
           format: date-time
         acl:
           $ref: './shared.yaml#/components/schemas/AclPayload'
+
+    # -------------------------------------------------------------
+    # 4. Escalation Status Changed Event (Topic: copilot.escalations.status.v1, Java -> .NET)
+    # -------------------------------------------------------------
+    EscalationStatusChangedEvent:
+      type: object
+      additionalProperties: false
+      description: "Kafka Topic: copilot.escalations.status.v1 (message key: query_id). Published after DB commit when escalation status or expert response changes."
+      required:
+        - escalation_id
+        - query_id
+        - previous_status
+        - status
+        - requester_email
+        - occurred_at
+      properties:
+        escalation_id:
+          type: string
+          format: uuid
+          description: "Unique escalation identifier."
+        query_id:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: "Unified correlation/trace ID of the question (also used as Kafka message key)."
+        previous_status:
+          $ref: './shared.yaml#/components/schemas/EscalationResolutionStatus'
+        status:
+          $ref: './shared.yaml#/components/schemas/EscalationResolutionStatus'
+        resolution_text:
+          type: string
+          nullable: true
+          description: "Expert resolution text if provided."
+        requester_email:
+          type: string
+          format: email
+          description: "Requester email address."
+        metadata:
+          type: object
+          nullable: true
+          additionalProperties: true
+          description: "Persisted opaque gateway metadata JSONB (e.g., Slack channel_id, message_ts, slack_user_id)."
+        occurred_at:
+          type: string
+          format: date-time
+          description: "UTC ISO 8601 timestamp when the status or response change occurred."

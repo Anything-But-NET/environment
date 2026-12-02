@@ -114,6 +114,7 @@ Table core.escalations {
   requester_email varchar(255) [not null]
   question_text text [not null]
   source_references jsonb [not null, default: '[]']
+  metadata jsonb
   status core.escalation_status [not null, default: 'PENDING']
   resolution_id uuid [unique]
   resolution_text text
@@ -126,6 +127,7 @@ Table core.escalations {
   indexes {
     status [name: 'idx_escalations_status']
     created_at [name: 'idx_escalations_created_at']
+    (requester_email, created_at) [name: 'idx_escalations_requester_email_created_at']
   }
 }
 

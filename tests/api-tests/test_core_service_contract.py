@@ -95,18 +95,60 @@ class TestCoreContractSchemas:
 
     def test_create_escalation_request(self, validate_openapi_schema):
         validate_openapi_schema({"query_id": "req-123"}, "CreateEscalationRequest")
+        validate_openapi_schema(
+            {
+                "query_id": "req-123",
+                "metadata": {
+                    "channel_id": "C012AB3CD",
+                    "message_ts": "1733076000.000100",
+                    "slack_user_id": "U012AB3CD",
+                },
+            },
+            "CreateEscalationRequest",
+        )
+        validate_openapi_schema({"query_id": "req-123", "metadata": None}, "CreateEscalationRequest")
 
     @pytest.mark.parametrize(
         "invalid_payload",
         [
             {},
             {"query_id": ""},
+            {"query_id": "req-123", "metadata": "not-an-object"},
             {"query_id": "req-123", "extra": "not-allowed"},
         ],
     )
     def test_invalid_create_escalation_request_rejected(self, validate_openapi_schema, invalid_payload):
         with pytest.raises(jsonschema.ValidationError):
             validate_openapi_schema(invalid_payload, "CreateEscalationRequest")
+
+    def test_user_escalation_item_contract(self, openapi_spec, validate_openapi_schema):
+        assert "get" in openapi_spec["paths"]["/api/v1/chat/escalations"]
+        validate_openapi_schema(
+            {
+                "id": "550e8400-e29b-41d4-a716-446655440000",
+                "query_id": "req-123",
+                "question_text": "How to get internet compensation?",
+                "status": "RESOLVED",
+                "resolution_text": "Submit the reimbursement form on SharePoint.",
+                "created_at": "2026-11-23T10:15:30Z",
+                "updated_at": "2026-11-23T10:25:00Z",
+                "resolved_at": "2026-11-23T10:25:00Z",
+            },
+            "UserEscalationItem",
+        )
+        validate_openapi_schema(
+            {
+                "id": "550e8400-e29b-41d4-a716-446655440001",
+                "query_id": "req-124",
+                "question_text": "Where is the VPN guide?",
+                "status": "PENDING",
+                "resolution_text": None,
+                "created_at": "2026-11-23T10:15:30Z",
+                "updated_at": "2026-11-23T10:15:30Z",
+                "resolved_at": None,
+            },
+            "UserEscalationItem",
+        )
 
     @pytest.mark.parametrize(
         "status",
