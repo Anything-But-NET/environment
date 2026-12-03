@@ -159,3 +159,83 @@ class TestKafkaEventsContract:
         }
         with pytest.raises(jsonschema.ValidationError):
             validate_kafka_schema(payload, "KafkaUserAclUpsert")
+
+    # ------------------------------------------------------------------------
+    # 4. Escalation Status Changed Event (copilot.escalations.status.v1)
+    # ------------------------------------------------------------------------
+
+    def test_escalation_status_changed_event_with_metadata_and_resolution(self, validate_kafka_schema):
+        payload = {
+            "escalation_id": "550e8400-e29b-41d4-a716-446655440000",
+            "query_id": "req-123",
+            "previous_status": "PENDING",
+            "status": "RESOLVED",
+            "resolution_text": "Submit the reimbursement form on SharePoint.",
+            "requester_email": "oleh.pona@company.com",
+            "metadata": {
+                "channel_id": "C012AB3CD",
+                "message_ts": "1733076000.000100",
+                "slack_user_id": "U012AB3CD",
+            },
+            "occurred_at": "2026-12-01T18:00:00Z",
+        }
+        validate_kafka_schema(payload, "EscalationStatusChangedEvent")
+
+    def test_escalation_status_changed_event_allows_null_optional_fields(self, validate_kafka_schema):
+        payload = {
+            "escalation_id": "550e8400-e29b-41d4-a716-446655440000",
+            "query_id": "req-123",
+            "previous_status": "PENDING",
+            "status": "IN_PROGRESS",
+            "resolution_text": None,
+            "requester_email": "oleh.pona@company.com",
+            "metadata": None,
+            "occurred_at": "2026-12-01T18:00:00Z",
+        }
+        validate_kafka_schema(payload, "EscalationStatusChangedEvent")
+
+    @pytest.mark.parametrize(
+        "missing_field",
+        ["escalation_id", "query_id", "previous_status", "status", "requester_email", "occurred_at"],
+    )
+    def test_invalid_escalation_status_changed_missing_required(self, validate_kafka_schema, missing_field):
+        payload = {
+            "escalation_id": "550e8400-e29b-41d4-a716-446655440000",
+            "query_id": "req-123",
+            "previous_status": "PENDING",
+            "status": "RESOLVED",
+            "resolution_text": "Answer",
+            "requester_email": "oleh.pona@company.com",
+            "metadata": {"channel_id": "C1"},
+            "occurred_at": "2026-12-01T18:00:00Z",
+        }
+        del payload[missing_field]
+        with pytest.raises(jsonschema.ValidationError):
+            validate_kafka_schema(payload, "EscalationStatusChangedEvent")
+
+    @pytest.mark.parametrize(
+        "override",
+        [
+            {"escalation_id": "not-a-uuid"},
+            {"previous_status": "UNKNOWN"},
+            {"status": "UNKNOWN"},
+            {"requester_email": "not-an-email"},
+            {"occurred_at": "not-a-datetime"},
+            {"metadata": "not-an-object"},
+            {"extra_field": "disallowed"},
+        ],
+    )
+    def test_invalid_escalation_status_changed_fields_rejected(self, validate_kafka_schema, override):
+        payload = {
+            "escalation_id": "550e8400-e29b-41d4-a716-446655440000",
+            "query_id": "req-123",
+            "previous_status": "PENDING",
+            "status": "RESOLVED",
+            "resolution_text": None,
+            "requester_email": "oleh.pona@company.com",
+            "metadata": None,
+            "occurred_at": "2026-12-01T18:00:00Z",
+        }
+        payload.update(override)
+        with pytest.raises(jsonschema.ValidationError):
+            validate_kafka_schema(payload, "EscalationStatusChangedEvent")
