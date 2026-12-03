@@ -200,10 +200,11 @@ paths:
     get:
       tags:
         - GatewayToCore
-      summary: "[Gateway -> Core] List user escalations"
+      summary: "[Gateway -> Core] List user escalations (paginated)"
       description: >
-        Returns a user's escalations ordered newest-first (created_at DESC)
-        for rendering escalation history in chat gateways (e.g. Slack App Home).
+        Returns a paginated list of a user's escalations ordered newest-first
+        (created_at DESC) for rendering escalation history in chat gateways
+        (e.g. Slack App Home).
       operationId: getUserEscalations
       parameters:
         - name: requester_email
@@ -213,35 +214,37 @@ paths:
           schema:
             type: string
             format: email
-        - name: limit
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/SizeParam'
+        - name: status
           in: query
           required: false
-          description: Maximum number of escalations to return (1-100, default 20).
+          description: Optional filter by escalation status.
           schema:
-            type: integer
-            minimum: 1
-            maximum: 100
-            default: 20
+            $ref: './shared.yaml#/components/schemas/EscalationResolutionStatus'
       responses:
         '200':
-          description: List of the user's escalations ordered by created_at DESC.
+          description: Paginated list of the user's escalations ordered by created_at DESC.
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/UserEscalationItem'
+                $ref: '#/components/schemas/UserEscalationsPage'
               example:
-                - id: "550e8400-e29b-41d4-a716-446655440000"
-                  query_id: "req-123"
-                  question_text: "How to get internet compensation?"
-                  status: "RESOLVED"
-                  resolution_text: "Submit the reimbursement form on SharePoint."
-                  created_at: "2026-11-23T10:15:30Z"
-                  updated_at: "2026-11-23T10:25:00Z"
-                  resolved_at: "2026-11-23T10:25:00Z"
+                items:
+                  - id: "550e8400-e29b-41d4-a716-446655440000"
+                    query_id: "req-123"
+                    question_text: "How to get internet compensation?"
+                    status: "RESOLVED"
+                    resolution_text: "Submit the reimbursement form on SharePoint."
+                    created_at: "2026-11-23T10:15:30Z"
+                    updated_at: "2026-11-23T10:25:00Z"
+                    resolved_at: "2026-11-23T10:25:00Z"
+                page: 0
+                size: 20
+                total_elements: 1
+                total_pages: 1
         '400':
-          description: Bad Request (blank requester_email or invalid limit).
+          description: Bad Request (blank requester_email or invalid pagination/filter parameters).
           content:
             application/json:
               schema:
@@ -1607,6 +1610,29 @@ components:
           type: string
           format: date-time
           nullable: true
+
+    UserEscalationsPage:
+      type: object
+      additionalProperties: false
+      required: [items, page, size, total_elements, total_pages]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserEscalationItem'
+        page:
+          type: integer
+          minimum: 0
+        size:
+          type: integer
+          minimum: 1
+        total_elements:
+          type: integer
+          format: int64
+          minimum: 0
+        total_pages:
+          type: integer
+          minimum: 0
 
     EscalationResponse:
       type: object

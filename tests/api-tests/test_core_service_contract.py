@@ -122,32 +122,42 @@ class TestCoreContractSchemas:
             validate_openapi_schema(invalid_payload, "CreateEscalationRequest")
 
     def test_user_escalation_item_contract(self, openapi_spec, validate_openapi_schema):
-        assert "get" in openapi_spec["paths"]["/api/v1/chat/escalations"]
+        get_op = openapi_spec["paths"]["/api/v1/chat/escalations"]["get"]
+        param_refs = [p.get("$ref") for p in get_op["parameters"]]
+        assert "#/components/parameters/PageParam" in param_refs
+        assert "#/components/parameters/SizeParam" in param_refs
+
+        resolved_item = {
+            "id": "550e8400-e29b-41d4-a716-446655440000",
+            "query_id": "req-123",
+            "question_text": "How to get internet compensation?",
+            "status": "RESOLVED",
+            "resolution_text": "Submit the reimbursement form on SharePoint.",
+            "created_at": "2026-11-23T10:15:30Z",
+            "updated_at": "2026-11-23T10:25:00Z",
+            "resolved_at": "2026-11-23T10:25:00Z",
+        }
+        pending_item = {
+            "id": "550e8400-e29b-41d4-a716-446655440001",
+            "query_id": "req-124",
+            "question_text": "Where is the VPN guide?",
+            "status": "PENDING",
+            "resolution_text": None,
+            "created_at": "2026-11-23T10:15:30Z",
+            "updated_at": "2026-11-23T10:15:30Z",
+            "resolved_at": None,
+        }
+        validate_openapi_schema(resolved_item, "UserEscalationItem")
+        validate_openapi_schema(pending_item, "UserEscalationItem")
         validate_openapi_schema(
             {
-                "id": "550e8400-e29b-41d4-a716-446655440000",
-                "query_id": "req-123",
-                "question_text": "How to get internet compensation?",
-                "status": "RESOLVED",
-                "resolution_text": "Submit the reimbursement form on SharePoint.",
-                "created_at": "2026-11-23T10:15:30Z",
-                "updated_at": "2026-11-23T10:25:00Z",
-                "resolved_at": "2026-11-23T10:25:00Z",
+                "items": [resolved_item, pending_item],
+                "page": 0,
+                "size": 20,
+                "total_elements": 2,
+                "total_pages": 1,
             },
-            "UserEscalationItem",
-        )
-        validate_openapi_schema(
-            {
-                "id": "550e8400-e29b-41d4-a716-446655440001",
-                "query_id": "req-124",
-                "question_text": "Where is the VPN guide?",
-                "status": "PENDING",
-                "resolution_text": None,
-                "created_at": "2026-11-23T10:15:30Z",
-                "updated_at": "2026-11-23T10:15:30Z",
-                "resolved_at": None,
-            },
-            "UserEscalationItem",
+            "UserEscalationsPage",
         )
 
     @pytest.mark.parametrize(
